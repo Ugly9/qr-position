@@ -151,12 +151,16 @@ async function saveWarehouseNow(warehouse,payload={}){
  };
  const categoriesByWarehouse={DC2:{...defaults.categories,...(current.categoriesByWarehouse&&current.categoriesByWarehouse.DC2||{})},DC3:{...defaults.categories,...(current.categoriesByWarehouse&&current.categoriesByWarehouse.DC3||{})}};
  const coldSubtypeSettings={DC2:{...defaults.coldSubtypeSettings.DC2,...(current.coldSubtypeSettings&&current.coldSubtypeSettings.DC2||{})},DC3:{...defaults.coldSubtypeSettings.DC3,...(current.coldSubtypeSettings&&current.coldSubtypeSettings.DC3||{})}};
+ const floorCategoriesByWarehouse={DC2:{...defaults.floorCategoriesByWarehouse.DC2,...(current.floorCategoriesByWarehouse&&current.floorCategoriesByWarehouse.DC2||{})},DC3:{...defaults.floorCategoriesByWarehouse.DC3,...(current.floorCategoriesByWarehouse&&current.floorCategoriesByWarehouse.DC3||{})}};
+ const floorColdSubtypeSettingsByWarehouse={DC2:{...defaults.floorColdSubtypeSettingsByWarehouse.DC2,...(current.floorColdSubtypeSettingsByWarehouse&&current.floorColdSubtypeSettingsByWarehouse.DC2||{})},DC3:{...defaults.floorColdSubtypeSettingsByWarehouse.DC3,...(current.floorColdSubtypeSettingsByWarehouse&&current.floorColdSubtypeSettingsByWarehouse.DC3||{})}};
+ if(payload.floorCategoriesByWarehouse&&payload.floorCategoriesByWarehouse[warehouse])Object.assign(floorCategoriesByWarehouse[warehouse],payload.floorCategoriesByWarehouse[warehouse]);
+ if(payload.floorColdSubtypeSettingsByWarehouse&&payload.floorColdSubtypeSettingsByWarehouse[warehouse])Object.assign(floorColdSubtypeSettingsByWarehouse[warehouse],payload.floorColdSubtypeSettingsByWarehouse[warehouse]);
  if(payload.categoriesByWarehouse&&payload.categoriesByWarehouse[warehouse])Object.assign(categoriesByWarehouse[warehouse],payload.categoriesByWarehouse[warehouse]);
  if(payload.categories)Object.assign(categoriesByWarehouse[warehouse],payload.categories);
  if(payload.coldSubtypeSettings&&payload.coldSubtypeSettings[warehouse])Object.assign(coldSubtypeSettings[warehouse],payload.coldSubtypeSettings[warehouse]);
  return saveNow({
   tasks:mergeList('tasks'),masterTasks:mergeList('masterTasks'),
-  categories:current.categories,categoriesByWarehouse,coldSubtypeSettings,
+  categories:current.categories,categoriesByWarehouse,coldSubtypeSettings,floorCategoriesByWarehouse,floorColdSubtypeSettingsByWarehouse,
   oversizeCategories:{...current.oversizeCategories,...(payload.oversizeCategories||{})},oversizeColdSubtypeSettings:{...current.oversizeColdSubtypeSettings,...(payload.oversizeColdSubtypeSettings||{})},oversizeDestinationSettings:{...current.oversizeDestinationSettings,...(payload.oversizeDestinationSettings||{})},
   expectedRevision:current.revision,
   ...(payload.restoreToken?{restoreToken:payload.restoreToken}:{})
