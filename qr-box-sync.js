@@ -37,7 +37,7 @@ async function request(path,options={}){
  }
  throw lastError||new Error('Synchronizace se nezdařila.');
 }
-const defaults={tasks:[],masterTasks:[],categories:{HOT:true,COLD:true,FastPick:true,DC:true,MANUAL:true},categoriesByWarehouse:{DC2:{HOT:true,COLD:true,FastPick:true,DC:true,MANUAL:true},DC3:{HOT:true,COLD:true,FastPick:true,DC:true,MANUAL:true}},coldSubtypeSettings:{DC2:{'1':true,'2':true,fastpick:true},DC3:{'1':true,'2':true,fastpick:true}},oversizeCategories:{HOT:true,COLD:true,FastPick:true,DC:true,MANUAL:true},oversizeColdSubtypeSettings:{'1':true,'2':true,fastpick:true},oversizeDestinationSettings:{RO:true,IT:true,PL:true},updated_at:null};
+const defaults={tasks:[],masterTasks:[],floorCategoriesByWarehouse:{DC2:{HOT:true,COLD:true,FastPick:true,DC:true,MANUAL:true},DC3:{HOT:true,COLD:true,FastPick:true,DC:true,MANUAL:true}},floorColdSubtypeSettingsByWarehouse:{DC2:{'1':true,'2':true,fastpick:true},DC3:{'1':true,'2':true,fastpick:true}},categories:{HOT:true,COLD:true,FastPick:true,DC:true,MANUAL:true},categoriesByWarehouse:{DC2:{HOT:true,COLD:true,FastPick:true,DC:true,MANUAL:true},DC3:{HOT:true,COLD:true,FastPick:true,DC:true,MANUAL:true}},coldSubtypeSettings:{DC2:{'1':true,'2':true,fastpick:true},DC3:{'1':true,'2':true,fastpick:true}},oversizeCategories:{HOT:true,COLD:true,FastPick:true,DC:true,MANUAL:true},oversizeColdSubtypeSettings:{'1':true,'2':true,fastpick:true},oversizeDestinationSettings:{RO:true,IT:true,PL:true},updated_at:null};
 async function getRevision(){
  const rows=await request('qr_box_picking_state?select=revision,updated_at&singleton=eq.true&limit=1');
  if(!Array.isArray(rows)||rows.length!==1)throw new Error('Server nevrátil právě jeden záznam QR Box Picking. Seznam nebyl změněn.');
@@ -55,7 +55,15 @@ async function get(){
  if(payload.masterTasks!==undefined&&!Array.isArray(payload.masterTasks))throw new Error('Server nevrátil platný hlavní seznam boxů. Dosavadní seznam zůstal zachován.');
  const tasks=payload.tasks;
  const masterTasks=Array.isArray(payload.masterTasks)?payload.masterTasks:tasks;
- return {...defaults,...payload,tasks,masterTasks,revision,updated_at:row.updated_at||null,server_read_at:new Date().toISOString()};
+ const floorCategoriesByWarehouse=payload.floorCategoriesByWarehouse||{
+  DC2:{...defaults.floorCategoriesByWarehouse.DC2,...((payload.categoriesByWarehouse&&payload.categoriesByWarehouse.DC2)||{})},
+  DC3:{...defaults.floorCategoriesByWarehouse.DC3,...((payload.categoriesByWarehouse&&payload.categoriesByWarehouse.DC3)||{})}
+ };
+ const floorColdSubtypeSettingsByWarehouse=payload.floorColdSubtypeSettingsByWarehouse||{
+  DC2:{...defaults.floorColdSubtypeSettingsByWarehouse.DC2,...((payload.coldSubtypeSettings&&payload.coldSubtypeSettings.DC2)||{})},
+  DC3:{...defaults.floorColdSubtypeSettingsByWarehouse.DC3,...((payload.coldSubtypeSettings&&payload.coldSubtypeSettings.DC3)||{})}
+ };
+ return {...defaults,...payload,floorCategoriesByWarehouse,floorColdSubtypeSettingsByWarehouse,tasks,masterTasks,revision,updated_at:row.updated_at||null,server_read_at:new Date().toISOString()};
 }
 async function saveNow(payload){
  const current=await get();
@@ -73,6 +81,14 @@ async function saveNow(payload){
   tasks:payload.tasks,
   masterTasks:Array.isArray(payload.masterTasks)?payload.masterTasks:(Array.isArray(current.masterTasks)?current.masterTasks:current.tasks),
   categories:{...defaults.categories,...(current.categories||{}),...(payload.categories||{})},
+  floorCategoriesByWarehouse:{
+   DC2:{...defaults.floorCategoriesByWarehouse.DC2,...((current.floorCategoriesByWarehouse&&current.floorCategoriesByWarehouse.DC2)||{}),...((payload.floorCategoriesByWarehouse&&payload.floorCategoriesByWarehouse.DC2)||{})},
+   DC3:{...defaults.floorCategoriesByWarehouse.DC3,...((current.floorCategoriesByWarehouse&&current.floorCategoriesByWarehouse.DC3)||{}),...((payload.floorCategoriesByWarehouse&&payload.floorCategoriesByWarehouse.DC3)||{})}
+  },
+  floorColdSubtypeSettingsByWarehouse:{
+   DC2:{...defaults.floorColdSubtypeSettingsByWarehouse.DC2,...((current.floorColdSubtypeSettingsByWarehouse&&current.floorColdSubtypeSettingsByWarehouse.DC2)||{}),...((payload.floorColdSubtypeSettingsByWarehouse&&payload.floorColdSubtypeSettingsByWarehouse.DC2)||{})},
+   DC3:{...defaults.floorColdSubtypeSettingsByWarehouse.DC3,...((current.floorColdSubtypeSettingsByWarehouse&&current.floorColdSubtypeSettingsByWarehouse.DC3)||{}),...((payload.floorColdSubtypeSettingsByWarehouse&&payload.floorColdSubtypeSettingsByWarehouse.DC3)||{})}
+  },
   categoriesByWarehouse:{
    DC2:{...defaults.categories,...((current.categoriesByWarehouse&&current.categoriesByWarehouse.DC2)||{}),...(sourceByWarehouse.DC2||{})},
    DC3:{...defaults.categories,...((current.categoriesByWarehouse&&current.categoriesByWarehouse.DC3)||{}),...(sourceByWarehouse.DC3||{})}
@@ -135,12 +151,16 @@ async function saveWarehouseNow(warehouse,payload={}){
  };
  const categoriesByWarehouse={DC2:{...defaults.categories,...(current.categoriesByWarehouse&&current.categoriesByWarehouse.DC2||{})},DC3:{...defaults.categories,...(current.categoriesByWarehouse&&current.categoriesByWarehouse.DC3||{})}};
  const coldSubtypeSettings={DC2:{...defaults.coldSubtypeSettings.DC2,...(current.coldSubtypeSettings&&current.coldSubtypeSettings.DC2||{})},DC3:{...defaults.coldSubtypeSettings.DC3,...(current.coldSubtypeSettings&&current.coldSubtypeSettings.DC3||{})}};
+ const floorCategoriesByWarehouse={DC2:{...defaults.floorCategoriesByWarehouse.DC2,...(current.floorCategoriesByWarehouse&&current.floorCategoriesByWarehouse.DC2||{})},DC3:{...defaults.floorCategoriesByWarehouse.DC3,...(current.floorCategoriesByWarehouse&&current.floorCategoriesByWarehouse.DC3||{})}};
+ const floorColdSubtypeSettingsByWarehouse={DC2:{...defaults.floorColdSubtypeSettingsByWarehouse.DC2,...(current.floorColdSubtypeSettingsByWarehouse&&current.floorColdSubtypeSettingsByWarehouse.DC2||{})},DC3:{...defaults.floorColdSubtypeSettingsByWarehouse.DC3,...(current.floorColdSubtypeSettingsByWarehouse&&current.floorColdSubtypeSettingsByWarehouse.DC3||{})}};
+ if(payload.floorCategoriesByWarehouse&&payload.floorCategoriesByWarehouse[warehouse])Object.assign(floorCategoriesByWarehouse[warehouse],payload.floorCategoriesByWarehouse[warehouse]);
+ if(payload.floorColdSubtypeSettingsByWarehouse&&payload.floorColdSubtypeSettingsByWarehouse[warehouse])Object.assign(floorColdSubtypeSettingsByWarehouse[warehouse],payload.floorColdSubtypeSettingsByWarehouse[warehouse]);
  if(payload.categoriesByWarehouse&&payload.categoriesByWarehouse[warehouse])Object.assign(categoriesByWarehouse[warehouse],payload.categoriesByWarehouse[warehouse]);
  if(payload.categories)Object.assign(categoriesByWarehouse[warehouse],payload.categories);
  if(payload.coldSubtypeSettings&&payload.coldSubtypeSettings[warehouse])Object.assign(coldSubtypeSettings[warehouse],payload.coldSubtypeSettings[warehouse]);
  return saveNow({
   tasks:mergeList('tasks'),masterTasks:mergeList('masterTasks'),
-  categories:current.categories,categoriesByWarehouse,coldSubtypeSettings,
+  categories:current.categories,categoriesByWarehouse,coldSubtypeSettings,floorCategoriesByWarehouse,floorColdSubtypeSettingsByWarehouse,
   oversizeCategories:{...current.oversizeCategories,...(payload.oversizeCategories||{})},oversizeColdSubtypeSettings:{...current.oversizeColdSubtypeSettings,...(payload.oversizeColdSubtypeSettings||{})},oversizeDestinationSettings:{...current.oversizeDestinationSettings,...(payload.oversizeDestinationSettings||{})},
   expectedRevision:current.revision,
   ...(payload.restoreToken?{restoreToken:payload.restoreToken}:{})
