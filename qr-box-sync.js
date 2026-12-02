@@ -55,7 +55,15 @@ async function get(){
  if(payload.masterTasks!==undefined&&!Array.isArray(payload.masterTasks))throw new Error('Server nevrátil platný hlavní seznam boxů. Dosavadní seznam zůstal zachován.');
  const tasks=payload.tasks;
  const masterTasks=Array.isArray(payload.masterTasks)?payload.masterTasks:tasks;
- return {...defaults,...payload,tasks,masterTasks,revision,updated_at:row.updated_at||null,server_read_at:new Date().toISOString()};
+ const floorCategoriesByWarehouse=payload.floorCategoriesByWarehouse||{
+  DC2:{...defaults.floorCategoriesByWarehouse.DC2,...((payload.categoriesByWarehouse&&payload.categoriesByWarehouse.DC2)||{})},
+  DC3:{...defaults.floorCategoriesByWarehouse.DC3,...((payload.categoriesByWarehouse&&payload.categoriesByWarehouse.DC3)||{})}
+ };
+ const floorColdSubtypeSettingsByWarehouse=payload.floorColdSubtypeSettingsByWarehouse||{
+  DC2:{...defaults.floorColdSubtypeSettingsByWarehouse.DC2,...((payload.coldSubtypeSettings&&payload.coldSubtypeSettings.DC2)||{})},
+  DC3:{...defaults.floorColdSubtypeSettingsByWarehouse.DC3,...((payload.coldSubtypeSettings&&payload.coldSubtypeSettings.DC3)||{})}
+ };
+ return {...defaults,...payload,floorCategoriesByWarehouse,floorColdSubtypeSettingsByWarehouse,tasks,masterTasks,revision,updated_at:row.updated_at||null,server_read_at:new Date().toISOString()};
 }
 async function saveNow(payload){
  const current=await get();
