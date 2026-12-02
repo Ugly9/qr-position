@@ -539,16 +539,16 @@ if(!window.QRPositionSync||typeof window.QRPositionSync.getListRevision!=='funct
     }
    }
    if(!replaceConfirmed)throw lastReplaceError||new Error('Server nepotvrdil nahrání mapy.');
-   const serverDC2=actualAll.filter(row=>row.warehouse==='DC2').length,serverDC3=actualAll.filter(row=>row.warehouse==='DC3').length;
-   const serverAisles=new Set(actualAll.map(row=>row.warehouse+'|'+row.aisle)).size;
-   const uploadRecord={at:new Date().toISOString(),file:f.name,rowsRead:rows.length,positions:actualAll.length,dc2:serverDC2,dc3:serverDC3,aisles:serverAisles,duplicates:duplicateRows,ignored,revision:snapshot.map_revision};
-   try{localStorage.setItem('qr-free-positions-last-upload-v1',JSON.stringify(uploadRecord))}catch(e){}
-   renderLastUpload();
    const replacedRevision=Number(localStorage.getItem('qr-map-revision-cache-v1')||0);
    const snapshot=await window.QRPositionSync.getSnapshot();
    const overwrittenAfterUpload=Number.isSafeInteger(replacedRevision)&&replacedRevision>0&&snapshot.map_revision!==replacedRevision;
    const actualAll=snapshot.rows;
    const actual=snapshot.freeRows;
+   const serverDC2=actualAll.filter(row=>row.warehouse==='DC2').length,serverDC3=actualAll.filter(row=>row.warehouse==='DC3').length;
+   const serverAisles=new Set(actualAll.map(row=>row.warehouse+'|'+row.aisle)).size;
+   const uploadRecord={at:new Date().toISOString(),file:f.name,rowsRead:rows.length,positions:actualAll.length,dc2:serverDC2,dc3:serverDC3,aisles:serverAisles,duplicates:duplicateRows,ignored,revision:snapshot.map_revision};
+   try{localStorage.setItem('qr-free-positions-last-upload-v1',JSON.stringify(uploadRecord))}catch(e){}
+   renderLastUpload();
    pcServerMapRevision=snapshot.map_revision;pcServerDataRevision=snapshot.data_revision;
    try{localStorage.removeItem('qr-working-cache-v1')}catch(_){}
    const expectedKeys=new Set(syncRows.map(x=>x.warehouse+'|'+Number(x.aisle)+'|'+Number(x.position)));
@@ -873,8 +873,8 @@ syncCategoryChecks();render();renderBoxPickLastUpload();$('publishBoxPick').oncl
   document.querySelectorAll('[data-floor-cold]').forEach(x=>x.checked=floorCold[x.dataset.floorCold]!==false);
  }
  function loadFloorFilters(state){
-  const serverCats=state&&state.categoriesByWarehouse&&state.categoriesByWarehouse[floorWarehouse];
-  const serverCold=state&&state.coldSubtypeSettings&&state.coldSubtypeSettings[floorWarehouse];
+  const serverCats=(state&&state.floorCategoriesByWarehouse&&state.floorCategoriesByWarehouse[floorWarehouse])||(state&&state.categoriesByWarehouse&&state.categoriesByWarehouse[floorWarehouse]);
+  const serverCold=(state&&state.floorColdSubtypeSettingsByWarehouse&&state.floorColdSubtypeSettingsByWarehouse[floorWarehouse])||(state&&state.coldSubtypeSettings&&state.coldSubtypeSettings[floorWarehouse]);
   floorCategories={...FLOOR_DEFAULT_CATEGORIES,...(serverCats||{})};
   floorCold={...FLOOR_DEFAULT_COLD,...(serverCold||{})};
   syncFloorFilterChecks();
@@ -890,7 +890,7 @@ syncCategoryChecks();render();renderBoxPickLastUpload();$('publishBoxPick').oncl
   const warehouse=floorWarehouse,categories={...floorCategories},cold={...floorCold};
   floorFilterSavingCounts[warehouse]=(floorFilterSavingCounts[warehouse]||0)+1;
   $('boxFloorFilterStatus').textContent='Ukládám výběr kategorií na server…';
-  const work=floorFilterSaveQueue.catch(()=>{}).then(()=>QRBoxPickingSync.saveWarehouse(warehouse,{categoriesByWarehouse:{[warehouse]:categories},coldSubtypeSettings:{[warehouse]:cold}}));
+  const work=floorFilterSaveQueue.catch(()=>{}).then(()=>QRBoxPickingSync.saveWarehouse(warehouse,{floorCategoriesByWarehouse:{[warehouse]:categories},floorColdSubtypeSettingsByWarehouse:{[warehouse]:cold}}));
   floorFilterSaveQueue=work;
   let saved=null,error=null;
   try{saved=await work}catch(e){error=e}
